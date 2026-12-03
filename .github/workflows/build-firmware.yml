@@ -9,22 +9,51 @@ on:
       - 'tools/package-firmware.py'
       - 'FLASHING.md'
       - '.github/workflows/build-firmware.yml'
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing Release tag to attach artifacts to, if firmware source matches'
+        type: string
+        required: false
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag || '' }}
 
 jobs:
   build:
     name: Build and verify ESP32-C3 images
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    outputs:
+      tag_commit: ${{ steps.verify-tag.outputs.tag_commit }}
     env:
       IDF_COMMIT: 2c211b236707889e8400c4dc5644dd5c4ee071e0
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+
+      - name: Verify Release source
+        id: verify-tag
+        if: env.RELEASE_TAG != ''
+        run: |
+          git check-ref-format "refs/tags/$RELEASE_TAG"
+          git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG"
+          tag_commit="$(git rev-parse 'FETCH_HEAD^{commit}')"
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            test "$tag_commit" = "$GITHUB_SHA"
+          fi
+          git diff --exit-code "$tag_commit" "$GITHUB_SHA" -- firmware recovery contracts LICENSE THIRD-PARTY.md
+          printf 'tag_commit=%s\n' "$tag_commit" >> "$GITHUB_OUTPUT"
 
       - name: Install ESP-IDF 5.5.3
         run: |
@@ -69,3 +98,66 @@ jobs:
           path: ${{ runner.temp }}/firmware-artifacts/recovery/
           if-no-files-found: error
           retention-days: 90
+
+  publish:
+    name: Attach USB images to Release
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: firmware-release-${{ github.event.release.tag_name || inputs.release_tag }}
+      cancel-in-progress: false
+    steps:
+      - name: Verify and publish both ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_COMMIT: ${{ needs.build.outputs.tag_commit }}
+        run: |
+          tag_ref="refs/tags/$RELEASE_TAG"
+          actual="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$tag_ref" "$tag_ref^{}" |
+            awk -v ref="$tag_ref" '$2 == ref { tag = $1 } $2 == ref "^{}" { peeled = $1 } END { print (peeled ? peeled : tag) }')"
+          test -n "$TAG_COMMIT"
+          test "$actual" = "$TAG_COMMIT"
+
+          api="repos/$GITHUB_REPOSITORY"
+          tag_url="$(jq -rn --arg tag "$RELEASE_TAG" '$tag | @uri')"
+          release="$(gh api "$api/releases/tags/$tag_url")"
+          jq -e '.draft == false' <<< "$release" > /dev/null
+          artifacts="$(gh api "$api/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100")"
+          cd "$(mktemp -d "$RUNNER_TEMP/release-assets.XXXXXXXX")"
+
+          uploads=()
+          for role in application recovery; do
+            artifact="$(jq -ce --arg name "ai-passport-$role-$GITHUB_SHA" '
+              [.artifacts[] | select(.name == $name and .expired == false)] |
+              if length == 1 then .[0] else error("Expected one artifact for " + $name) end
+            ' <<< "$artifacts")"
+            id="$(jq -er '.id' <<< "$artifact")"
+            expected="$(jq -er '.digest' <<< "$artifact")"
+            asset="ai-passport-$role-usb.zip"
+            gh api "$api/actions/artifacts/$id/zip" > "$asset"
+            test "sha256:$(sha256sum "$asset" | cut -d ' ' -f 1)" = "$expected"
+
+            existing="$(jq -r --arg name "$asset" '.assets[] | select(.name == $name) | (.digest // "missing-digest")' <<< "$release")"
+            case "$existing" in
+              "$expected") ;;
+              '') uploads+=("$asset") ;;
+              *) echo "Release already has different bytes for $asset" >&2; exit 1 ;;
+            esac
+          done
+
+          if (( ${#uploads[@]} )); then
+            gh release upload "$RELEASE_TAG" "${uploads[@]}" --repo "$GITHUB_REPOSITORY"
+          fi
+          release="$(gh api "$api/releases/tags/$tag_url")"
+          for asset in ai-passport-application-usb.zip ai-passport-recovery-usb.zip; do
+            expected="sha256:$(sha256sum "$asset" | cut -d ' ' -f 1)"
+            jq -e --arg name "$asset" --arg digest "$expected" \
+              'any(.assets[]; .name == $name and .digest == $digest and .state == "uploaded")' \
+              <<< "$release" > /dev/null
+          done
+          jq -r '.html_url' <<< "$release"

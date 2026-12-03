@@ -12,7 +12,7 @@
 
 ## 下载自动构建
 
-固件源码、协议或构建配置更新后，GitHub Actions 会构建并验证应用与 Recovery 镜像。打开对应提交的成功运行，在 **Artifacts** 下载两个 ZIP。也可以在工作流页面手动运行。每份产物记录源码提交、版本、写入偏移和 SHA-256，保留 90 天。 [构建记录](https://github.com/eyaeya/ai-passport-firmware/actions/workflows/build-firmware.yml) · [USB 刷写说明](FLASHING.md)
+固件源码、协议或构建配置更新后，GitHub Actions 会构建并验证应用与 Recovery 镜像。打开对应提交的成功运行，在 **Artifacts** 下载两个 ZIP。发布 GitHub Release 时，工作流会构建标签对应的源码，并将两个 USB 刷机 ZIP 附到该 Release。也可以手动运行，填写已有 Release 的标签时，工作流会先核对该标签与构建提交的固件源码是否一致。每份下载包包含源码提交、版本、写入偏移和 SHA-256。Actions 页面上的产物保留 90 天，Release 附件可直接下载。 [构建记录](https://github.com/eyaeya/ai-passport-firmware/actions/workflows/build-firmware.yml) · [USB 刷写说明](FLASHING.md)
 
 ## 从源码构建
 
