@@ -1,0 +1,23 @@
+idf_component_register(SRCS "ap_recovery_update.c" "ap_recovery_stage.c"
+    INCLUDE_DIRS "include"
+    PRIV_INCLUDE_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../../contracts/generated/c"
+    REQUIRES esp_partition PRIV_REQUIRES mbedtls bootloader_support app_update freertos spi_flash)
+if(AP_EXPERIMENT_SPLIT_LAYOUT)
+    target_sources(${COMPONENT_LIB} PRIVATE "ap_recovery_update_esp.c")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE AP_EXPERIMENT_SPLIT_LAYOUT=1)
+    if(DEFINED AP_EXPERIMENT_RECOVERY_ROOT)
+        string(LENGTH "${AP_EXPERIMENT_RECOVERY_ROOT}" ap_root_length)
+        if(NOT ap_root_length EQUAL 130 OR NOT AP_EXPERIMENT_RECOVERY_ROOT MATCHES "^04[0-9a-fA-F]+$")
+            message(FATAL_ERROR "Experimental Recovery root must be an uncompressed P-256 public point in hex")
+        endif()
+        string(TOLOWER "${AP_EXPERIMENT_RECOVERY_ROOT}" ap_root_hex)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE AP_RU_EXPERIMENT_ROOT="${ap_root_hex}")
+        if(DEFINED AP_PRODUCT_RECOVERY_PREDECESSOR_SHA)
+            string(LENGTH "${AP_PRODUCT_RECOVERY_PREDECESSOR_SHA}" ap_predecessor_length)
+            if(NOT ap_predecessor_length EQUAL 64 OR NOT AP_PRODUCT_RECOVERY_PREDECESSOR_SHA MATCHES "^[0-9a-f]+$")
+                message(FATAL_ERROR "Recovery predecessor pin must be lowercase SHA-256")
+            endif()
+            target_compile_definitions(${COMPONENT_LIB} PRIVATE AP_RU_PREDECESSOR_APPLIED_SHA="${AP_PRODUCT_RECOVERY_PREDECESSOR_SHA}")
+        endif()
+    endif()
+endif()

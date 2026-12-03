@@ -1,0 +1,9 @@
+Noto Sans SC Regular, Sans2.004
+Source OpenType name-table copyright notice:
+© 2014-2021 Adobe (http://www.adobe.com/).
+
+Source version string: Version 2.004;hotconv 1.0.118;makeotfexe 2.5.65603
+Licensed under the SIL Open Font License 1.1; see OFL.txt.
+Source bytes and derived bitmap files are pinned in source.json.
+Generated font names are ap_font_*; no upstream Reserved Font Name is used
+for a modified font family. The source OTF is not linked into the firmware.

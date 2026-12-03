@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "partition": {
+    "label": "identity",
+    "offset": 7028736,
+    "bytes": 16384,
+    "type": "data/nvs"
+  },
+  "namespace": "ap_identity",
+  "key": "credential",
+  "type": "blob",
+  "blob_bytes": 180,
+  "fields": [
+    {
+      "name": "magic",
+      "offset": 0,
+      "bytes": 4,
+      "encoding": "ASCII",
+      "value": "AIC1"
+    },
+    {
+      "name": "schema",
+      "offset": 4,
+      "bytes": 4,
+      "encoding": "uint32LE",
+      "value": 1
+    },
+    {
+      "name": "key_version",
+      "offset": 8,
+      "bytes": 4,
+      "encoding": "uint32LE",
+      "minimum": 1
+    },
+    {
+      "name": "card_id",
+      "offset": 12,
+      "bytes": 6,
+      "encoding": "factory MAC bytes"
+    },
+    {
+      "name": "registration_length",
+      "offset": 18,
+      "bytes": 1,
+      "encoding": "uint8",
+      "minimum": 1,
+      "maximum": 96
+    },
+    {
+      "name": "reserved",
+      "offset": 19,
+      "bytes": 1,
+      "value": 0
+    },
+    {
+      "name": "registration_id",
+      "offset": 20,
+      "bytes": 96,
+      "encoding": "[A-Za-z0-9_-], trailing zero padding"
+    },
+    {
+      "name": "secret",
+      "offset": 116,
+      "bytes": 32,
+      "encoding": "independent CSPRNG output"
+    },
+    {
+      "name": "checksum",
+      "offset": 148,
+      "bytes": 32,
+      "encoding": "SHA-256(blob[0:148])"
+    }
+  ],
+  "normal_load": "readonly; all FF or exact validated empty-page/namespace-only raw state is uninitialized; missing credential without that complete witness is invalid",
+  "controlled_provision": "retry exact unbound empty witness with frozen pending input; same complete blob idempotent; partial/foreign/unknown/error never overwrite; no transport endpoint",
+  "unbound_retry_witness": {
+    "nvs_version": 2,
+    "sequence": 0,
+    "namespace_index": 1,
+    "raw_bytes": 16384,
+    "fixture": "product/firmware/tests/identity/fixtures/namespace-only.bin",
+    "sha256": "7397bf8436844e0debca053b053655f81188d8d0cf9bfe94cff07275c7d8adde",
+    "constraint": "exact 96-byte namespace prefix or exact 32-byte initial page header; all other bytes FF"
+  }
+}

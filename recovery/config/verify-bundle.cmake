@@ -1,0 +1,7 @@
+if(NOT EXISTS "${AP_BUNDLE}")
+  message(FATAL_ERROR "Recovery root bundle is missing")
+endif()
+file(SHA256 "${AP_BUNDLE}" AP_BUNDLE_SHA)
+if(NOT AP_BUNDLE_SHA STREQUAL "b7291710ad2e81e005b418a0f785fca54126911882af77d4c78cd7653af197ff")
+  message(FATAL_ERROR "Recovery root bundle changed; re-review before building")
+endif()

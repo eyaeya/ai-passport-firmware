@@ -1,0 +1,33 @@
+#pragma once
+
+/* The explicit lab build has a separate Recovery staging area.
+ * Runtime table hashes cover all 3072 bytes including the ESP-IDF MD5. */
+#define AP_LAYOUT_TABLE_BYTES 0xc00u
+#define AP_LAYOUT_APP_OFFSET 0x10000u
+#define AP_LAYOUT_STAGE_OFFSET 0x1c0000u
+#define AP_LAYOUT_STAGE_BYTES 0x124000u
+#define AP_LAYOUT_STAGE_SUBTYPE 0x42u
+#define AP_LAYOUT_RECOVERY_OFFSET 0x6c0000u
+#define AP_LAYOUT_RECOVERY_BYTES 0x140000u
+#define AP_LAYOUT_SPLIT_APP_BYTES 0x1b0000u
+#define AP_LAYOUT_LEGACY_APP_BYTES 0x2d4000u
+#define AP_LAYOUT_SPLIT_RECOVERY_ROLE "ai_passport_rec_stage"
+#define AP_LAYOUT_SPLIT_UPLOAD_DESC "AI Passport staged application upload v1"
+
+#ifdef AP_EXPERIMENT_SPLIT_LAYOUT
+#define AP_LAYOUT_APP_BYTES AP_LAYOUT_SPLIT_APP_BYTES
+#define AP_LAYOUT_HAS_STAGE 1
+#define AP_LAYOUT_PUBLIC_UPDATES 0
+#define AP_LAYOUT_INFO_TAG 1u
+#define AP_LAYOUT_TABLE_SHA_BYTES { \
+  0x71,0x50,0x14,0x0a,0x87,0x4e,0x11,0x92,0xbc,0x34,0x41,0x1a,0x7b,0xd7,0x54,0x38, \
+  0x47,0xf6,0x6e,0xc5,0xad,0x3b,0xc7,0xe3,0x25,0x1f,0x3e,0x2e,0xae,0xeb,0x6c,0xa9 }
+#else
+#define AP_LAYOUT_APP_BYTES AP_LAYOUT_LEGACY_APP_BYTES
+#define AP_LAYOUT_HAS_STAGE 0
+#define AP_LAYOUT_PUBLIC_UPDATES 1
+#define AP_LAYOUT_INFO_TAG 0u
+#define AP_LAYOUT_TABLE_SHA_BYTES { \
+  0xb7,0x56,0xec,0xb4,0x33,0x5a,0x44,0x2d,0xd3,0x1e,0x12,0xba,0x22,0x3d,0x77,0x41, \
+  0xfa,0xc3,0xb5,0x60,0xf0,0x0d,0x78,0x8b,0x05,0xdb,0x68,0x8b,0xee,0x23,0x67,0x4f }
+#endif

@@ -1,0 +1,10 @@
+menu "AI Passport product"
+config AP_BITRATE
+    int "Fixed Opus bitrate"
+    range 12000 12000
+    default 12000
+config AP_SLOT_BYTES
+    int "Recording slot bytes"
+    range 49152 49152
+    default 49152
+endmenu

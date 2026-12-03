@@ -1,0 +1,9 @@
+{
+  "source": "product/contracts/generated/c",
+  "files": {
+    "ap_contract_codec.h": "3991a2578bacbaa8c8f39e316f8c05bfec8e21d084797207571da6112a694a09",
+    "ap_contract_responses.h": "f3cdba2b3e48021bb561b67f5910f920c904404b176d4e68670a8375500b8bf6",
+    "ap_contracts.h": "572f6746d23b95f68393981a911fc4afc6615fda1d037a06ce6fe6b4d7aaf8ce",
+    "ap_recovery_upload.h": "e2696544686b4e4da91c5c3501d36fca5cbac30b5a684a5d013064791a9d2ea6"
+  }
+}
