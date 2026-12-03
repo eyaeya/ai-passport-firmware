@@ -1,0 +1,71 @@
+name: Build card firmware
+
+on:
+  push:
+    paths:
+      - 'firmware/**'
+      - 'recovery/**'
+      - 'contracts/**'
+      - 'tools/package-firmware.py'
+      - 'FLASHING.md'
+      - '.github/workflows/build-firmware.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and verify ESP32-C3 images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      IDF_COMMIT: 2c211b236707889e8400c4dc5644dd5c4ee071e0
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install ESP-IDF 5.5.3
+        run: |
+          idf_dir="$RUNNER_TEMP/esp-idf"
+          sudo apt-get update
+          sudo apt-get install -y flex bison gperf cmake ninja-build ccache libffi-dev libssl-dev dfu-util libusb-1.0-0
+          git clone --branch v5.5.3 --depth 1 https://github.com/espressif/esp-idf.git "${idf_dir}"
+          test "$(git -C "${idf_dir}" rev-parse HEAD)" = "$IDF_COMMIT"
+          git -C "${idf_dir}" submodule update --init --recursive --depth 1 --jobs 4
+          "${idf_dir}/install.sh" esp32c3
+
+      - name: Build and package both images
+        run: |
+          source "$RUNNER_TEMP/esp-idf/export.sh"
+          public_key="$(cat recovery/config/signer-p256.hex)"
+          common=(
+            -DAP_EXPERIMENT_SPLIT_LAYOUT=ON
+            "-DAP_EXPERIMENT_RECOVERY_ROOT=$public_key"
+          )
+          idf.py -C firmware -B "$RUNNER_TEMP/build-application" \
+            "${common[@]}" \
+            -DAP_PRODUCT_RECOVERY_PREDECESSOR_SHA=57599fd0322dea80059a90573cec4e067ba7421de28242b62d898402d579205e \
+            build
+          idf.py -C recovery -B "$RUNNER_TEMP/build-recovery" "${common[@]}" build
+          python tools/package-firmware.py \
+            --application "$RUNNER_TEMP/build-application" \
+            --recovery "$RUNNER_TEMP/build-recovery" \
+            --source "$GITHUB_SHA" --output "$RUNNER_TEMP/firmware-artifacts"
+
+      - name: Upload application image
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ai-passport-application-${{ github.sha }}
+          path: ${{ runner.temp }}/firmware-artifacts/application/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload Recovery image
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ai-passport-recovery-${{ github.sha }}
+          path: ${{ runner.temp }}/firmware-artifacts/recovery/
+          if-no-files-found: error
+          retention-days: 90

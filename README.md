@@ -10,6 +10,10 @@
 
 应用 0.1.16 修复了蓝牙分片读取 Recovery 状态时可能拿到不同快照的问题。录音需要有效的绝对时间。同步时，手机持久保存并读回校验原音后向卡片确认，卡片持久保存确认后才允许回收录音空间。
 
+## 下载自动构建
+
+固件源码、协议或构建配置更新后，GitHub Actions 会构建并验证应用与 Recovery 镜像。打开对应提交的成功运行，在 **Artifacts** 下载两个 ZIP。也可以在工作流页面手动运行。每份产物记录源码提交、版本、写入偏移和 SHA-256，保留 90 天。 [构建记录](https://github.com/eyaeya/ai-passport-firmware/actions/workflows/build-firmware.yml) · [USB 刷写说明](FLASHING.md)
+
 ## 从源码构建
 
 准备 Git 和 [ESP-IDF 5.5.3](https://docs.espressif.com/projects/esp-idf/en/v5.5.3/esp32c3/get-started/)，使用 Bash 或 Zsh。在本仓库根目录运行以下命令。首次构建应用时，ESP-IDF 组件管理器会按 [锁文件](firmware/dependencies.lock) 下载依赖。
